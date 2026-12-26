@@ -7,6 +7,9 @@ PDF bundles.
 Version 2.0.0 is the first npm release with durable operations and portable
 bundles. It requires Node.js 20 or newer; stay on `mineru-mcp@1` for Node.js 18.
 
+Version 2.0.1 fixes startup through the npm/npx bin link on macOS and Linux
+and keeps new installs compatible with Node.js 20.
+
 ## Features
 
 - **VLM model** — Document parsing with a vision-language model
