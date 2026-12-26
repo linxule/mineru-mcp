@@ -12,6 +12,7 @@ import { z } from "zod";
 import axios, { AxiosError } from "axios";
 import { readFileSync, createWriteStream, readdirSync, statSync, mkdirSync, existsSync, unlinkSync, rmSync, realpathSync, copyFileSync } from "node:fs";
 import { join, basename, extname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
@@ -784,11 +785,10 @@ async function main() {
   console.error("MinerU MCP server running (stdio mode)");
 }
 
-// Only run stdio when executed directly (not when imported by Smithery CLI)
-const isDirectRun = process.argv[1] && (
-  process.argv[1].endsWith('index.js') ||
-  process.argv[1].endsWith('index.ts')
-);
+// npm/npx invokes a symlink named mineru-mcp. Match the actual file, not
+// the argv basename, and stay inert when imported by other entry points.
+const isDirectRun = process.argv[1] && existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirectRun) {
   main().catch((error) => {
     console.error("Fatal error:", error);

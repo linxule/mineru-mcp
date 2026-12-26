@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { temporaryPrefix } from './temp-dir.mjs';
+import { join } from 'node:path';
 const packageVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
@@ -109,6 +111,24 @@ test('stdio preserves tools, request mapping, defaults and errors with Zod 4', {
   t.after(() => client.close());
   await client.connect(transport);
   await verifyTools(client, api.requests);
+});
+
+// npm links the bin under its command name on POSIX. Invoking dist/index.js
+// directly misses an entry-point guard that checks only the filename.
+test('stdio starts through an npm-style mineru-mcp bin link', {
+  timeout: 15000, skip: process.platform === 'win32',
+}, async t => {
+  const dir = mkdtempSync(temporaryPrefix('mineru-bin-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const bin = join(dir, 'mineru-mcp');
+  symlinkSync(new URL('../dist/index.js', import.meta.url), bin);
+  const client = new Client({ name: 'mineru-bin', version: '1.0.0' });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [bin], stderr: 'pipe',
+  }));
+  assert.equal(client.getServerVersion().version, packageVersion);
+  assert.ok((await client.listTools()).tools.some(tool => tool.name === 'mineru_capabilities'));
 });
 
 test('HTTP preserves session lifecycle, malformed request handling and tool behavior with Express 5', { timeout: 30000 }, async t => {
