@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {appendFileSync,readFileSync,writeFileSync,openSync,closeSync,fsyncSync} from 'node:fs';
+import {renameSync,appendFileSync,readFileSync,writeFileSync,openSync,closeSync,fsyncSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {syncBuiltinESMExports} from 'node:module';
 import dns from 'node:dns';
@@ -32,7 +32,9 @@ function persist(path,value,append=false){
 }
 let operationId;
 async function stop(boundary,extra={}){
- persist(signal,{boundary,operation_id:operationId,...extra});
+ const pending=signal+'.tmp';
+ persist(pending,{boundary,operation_id:operationId,...extra});
+ renameSync(pending,signal);
  setInterval(()=>{},1000);await new Promise(()=>{});
 }
 function unexpected(call){persist(signal+'.accepted',{call},true);throw new Error(`unexpected_adapter_${call}`);}
